@@ -1,0 +1,35 @@
+# How stories are graded. Edited in the app under Settings > Ranking.
+# version goes up by one each time the ranking is changed in the app.
+version: 2
+audience: Filipinos living in the United States
+engagement_guide: |
+  It rises with:
+  - personal stakes: immigration status, green cards, visas, ICE, travel; money, remittances, the peso, jobs, nursing and health care work; safety and health
+  - a direct "what this means for you" or "what to do" angle
+  - community pride or firsts: Fil-Am achievements, elected officials, awards
+  - a local hook in a large Fil-Am metro (LA, SF Bay, San Diego, Honolulu, Las Vegas, NYC/NJ, Seattle, Chicago, Texas)
+  - strong emotion, surprise or conflict that people will talk about with family
+  - food, culture and nostalgia with a clear Filipino angle (forward-friendly for US-born readers)
+  It falls for: routine official announcements, process stories, generic Philippine politics with no human angle,
+  celebrity or showbiz items with no community angle, sports scores, and stories the reader can't act on or relate to.
+  Use flag "entertainment_only" for showbiz or celebrity items.
+sections:
+- {id: sa_amerika, label: Sa Amerika}
+- {id: balitang_pinas, label: Balitang Pinas}
+- {id: fact_check, label: Fact-check}
+- {id: know_your_rights, label: Know your rights}
+- {id: pera, label: Pera}
+- {id: komunidad, label: Komunidad}
+- {id: kultura, label: Kultura}
+flags:
+- {id: legal, label: Needs attorney review}
+- {id: contested_politics, label: Contested politics (needs a second source)}
+- {id: opinion, label: Opinion}
+- {id: sponsored, label: Sponsored}
+- {id: advocacy_source, label: Advocacy source}
+- {id: entertainment_only, label: Entertainment only}
+weights: {engagement: 0.40, relevance: 0.35, impact: 0.25}
+# Points added for stories from these source tiers.
+bonus: {tiers: [1, 3], points: 3}
+# Stories graded at or below this relevance score near zero, whatever their other grades.
+off_topic_relevance: 1

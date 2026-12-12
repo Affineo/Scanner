@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newsletter story reader</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #fff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e4e2dc;
+    --accent: #1f5fbf; --accent-soft: #e8f0fb; --good: #1e7a46; --warn: #a35d00; --bad: #b3261e;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --card: #1f1f1d; --ink: #ecebe7; --muted: #a09e98; --line: #33322f;
+            --accent: #7aa7ec; --accent-soft: #1d2a3d; --good: #6cc391; --warn: #e3a54a; --bad: #f08a83; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { padding: 20px 28px 8px; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 2px; }
+  .sub { color: var(--muted); font-size: 13.5px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 28px 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin: 12px 0; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+           padding: 7px 14px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; padding: 9px 18px; }
+  button.primary:disabled { opacity: .55; cursor: progress; }
+  button.link { border: 0; background: none; color: var(--accent); padding: 0; }
+  input[type=number], input[type=search], select { font: inherit; padding: 6px 9px; border-radius: 8px;
+           border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  input[type=number] { width: 64px; }
+  input[type=search] { min-width: 240px; flex: 1; }
+  label.inline { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
+  .log { margin-top: 12px; max-height: 220px; overflow: auto; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace;
+         background: var(--bg); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; display: none; }
+  .log.show { display: block; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-top: 18px; }
+  .tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 9px 14px; color: var(--muted); }
+  .tab.on { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+  .count { color: var(--muted); font-size: 13.5px; margin: 10px 2px; }
+  .story { display: grid; grid-template-columns: 28px 1fr; gap: 4px 10px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .story:last-child { border-bottom: 0; }
+  .story input { width: 18px; height: 18px; margin-top: 3px; cursor: pointer; }
+  .story.picked { background: var(--accent-soft); border-radius: 8px; }
+  .meta { color: var(--muted); font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .title { font-weight: 600; color: var(--ink); text-decoration: none; }
+  .title:hover { text-decoration: underline; }
+  .summary { color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+             overflow: hidden; cursor: pointer; }
+  .summary.open { -webkit-line-clamp: unset; }
+  .badge { font-size: 11.5px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+  .badge.t1 { border-color: var(--accent); color: var(--accent); }
+  .badge.dup { border-style: dashed; }
+  .similar { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+  .pill.ok, .pill.not_modified { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+  .pill.error { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+  .note { color: var(--warn); font-size: 13px; }
+  .err { color: var(--bad); font-size: 13px; word-break: break-word; }
+  .empty { color: var(--muted); padding: 30px 4px; text-align: center; }
+  .hide { display: none !important; }
+  .score { min-width: 38px; text-align: center; font-weight: 700; font-size: 13px; border-radius: 7px; padding: 1px 6px; }
+  .score.hi { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
+  .score.mid { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+  .score.lo { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
+  .why { font-size: 13.5px; color: var(--ink); margin-top: 3px; }
+  .why .g { color: var(--muted); font-size: 12.5px; margin-left: 6px; }
+  .keybox { margin-top: 12px; padding: 12px; border-radius: 8px; background: var(--bg); }
+  .keybox input { width: 100%; max-width: 460px; font: inherit; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line);
+                  background: var(--card); color: var(--ink); }
+  .grow { flex: 1; }
+  .topbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .topbar h1 { margin-right: 6px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 6px 14px; }
+  .seg button.on { background: var(--accent); color: #fff; font-weight: 600; }
+  select.profile { font-weight: 600; max-width: 320px; }
+  .set-panel h2 { font-size: 17px; margin: 4px 0 4px; }
+  .set-panel h3 { font-size: 15px; margin: 18px 0 4px; }
+  .help { color: var(--muted); font-size: 13.5px; margin: 2px 0 10px; max-width: 760px; }
+  .field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
+  .field > span { font-size: 13px; color: var(--muted); }
+  input[type=text], input.txt, textarea { font: inherit; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--card); color: var(--ink); width: 100%; }
+  textarea { min-height: 90px; resize: vertical; font-size: 14px; }
+  textarea.mono { font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  textarea.tall { min-height: 340px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 14px; }
+  @media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  details.src { border: 1px solid var(--line); border-radius: 9px; margin: 8px 0; background: var(--card); }
+  details.src > summary { cursor: pointer; padding: 9px 12px; display: flex; gap: 10px; align-items: center; list-style: none; }
+  details.src > summary::-webkit-details-marker { display: none; }
+  details.src > summary::before { content: "▸"; color: var(--muted); }
+  details.src[open] > summary::before { content: "▾"; }
+  details.src .body { padding: 0 14px 12px; }
+  .group { border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px; margin: 8px 0; }
+  .listrow { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .listrow input[type=text] { flex: 1; }
+  .savebar { position: sticky; bottom: 0; background: var(--bg); padding: 12px 0; display: flex; gap: 12px; align-items: center;
+             border-top: 1px solid var(--line); margin-top: 16px; }
+  .ok-msg { color: var(--good); font-size: 13.5px; }
+  .test-res { font-size: 13px; margin-top: 4px; }
+  .danger { color: var(--bad); }
+  .profile-row { display: flex; gap: 10px; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--line); }
+  .profile-row:last-child { border-bottom: 0; }
+  .tag { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); }
+  code { font: 12.5px ui-monospace, Menlo, Consolas, monospace; background: var(--bg); padding: 1px 5px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <h1>Newsletter Reader</h1>
+    <select class="profile" id="profileSel" title="Saved configuration"></select>
+    <span class="grow"></span>
+    <div class="seg"><button class="on" data-view="reader">Stories</button><button data-view="settings">Settings</button></div>
+    <button id="quitBtn" class="hide" title="Stop the reader">Quit</button>
+  </div>
+  <div class="sub" id="info">Loading…</div>
+  <div class="err" id="topErr"></div>
+</header>
+<main id="view-reader">
+  <section class="card">
+    <div class="row">
+      <button class="primary" id="collectBtn">Collect new stories</button>
+      <label class="inline">Go back at most <input type="number" id="maxDays" min="1" max="60"> days</label>
+      <label class="inline"><select id="only"><option value="">Feeds + Google News</option>
+        <option value="rss">Outlet feeds only</option><option value="gnews">Google News only</option></select></label>
+      <span class="grow"></span>
+      <button class="link" id="toggleLog">Show progress</button>
+    </div>
+    <div class="sub" id="collectStatus" style="margin-top:8px"></div>
+    <div class="log" id="log"></div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <button class="primary" id="scoreBtn">Grade stories with AI</button>
+      <label class="inline"><select id="model"></select></label>
+      <label class="inline"><input type="checkbox" id="rescore"> Re-grade stories already graded</label>
+      <span class="grow"></span>
+      <button class="link" id="toggleScoreLog">Show progress</button>
+    </div>
+    <div class="sub" id="scorePlan" style="margin-top:8px"></div>
+    <div class="sub" id="scoreStatus" style="margin-top:4px"></div>
+    <div class="keybox hide" id="keyBox">
+      <div style="margin-bottom:8px">To grade stories, the app needs an Anthropic API key. Create one at
+        <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>
+        and paste it here. It is saved only on this computer.</div>
+      <div class="row"><input type="password" id="keyInput" placeholder="sk-ant-…"> <button id="saveKey">Save key</button></div>
+      <div class="err" id="keyErr"></div>
+    </div>
+    <div class="log" id="scoreLog"></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab on" data-tab="stories">Stories</button>
+    <button class="tab" data-tab="picks">My picks <span id="pickCount"></span></button>
+    <button class="tab" data-tab="feeds">Feed health</button>
+  </nav>
+
+  <section id="tab-stories">
+    <div class="card">
+      <div class="row">
+        <input type="search" id="q" placeholder="Search headlines and summaries">
+        <select id="days"><option value="1">Last day</option><option value="3">Last 3 days</option>
+          <option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option></select>
+        <select id="outlet"><option value="">All outlets</option></select>
+        <select id="channel"><option value="">All channels</option><option value="rss">Outlet feeds</option>
+          <option value="google_news">Google News</option></select>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="inline"><input type="checkbox" id="hideDups" checked> Hide duplicates</label>
+        <label class="inline"><input type="checkbox" id="kwOnly"> Only stories that mention a filter term</label>
+        <span class="grow"></span>
+        <label class="inline">Sort <select id="sort"><option value="score" selected>Highest score</option>
+          <option value="new">Newest first</option><option value="engagement">Most engaging</option></select></label>
+        <label class="inline">Min score <select id="minScore"><option value="0">Any</option><option value="40">40+</option>
+          <option value="60">60+</option><option value="75">75+</option></select></label>
+      </div>
+    </div>
+    <div class="count" id="storyCount"></div>
+    <div class="card" id="storyList"></div>
+  </section>
+
+  <section id="tab-picks" class="hide">
+    <div class="card">
+      <div class="row">
+        <span class="sub grow">Tick stories on the Stories tab. They collect here for the next issue.</span>
+        <button id="downloadPicks">Download picks (CSV)</button>
+        <button id="clearPicks">Clear all picks</button>
+      </div>
+    </div>
+    <div class="card" id="pickList"></div>
+  </section>
+
+  <section id="tab-feeds" class="hide">
+    <div class="card"><table id="feedTable"></table></div>
+  </section>
+</main>
+
+<main id="view-settings" class="hide">
+  <nav class="tabs">
+    <button class="tab stab on" data-stab="topic">Topic words</button>
+    <button class="tab stab" data-stab="sources">Sources</button>
+    <button class="tab stab" data-stab="ranking">Ranking</button>
+    <button class="tab stab" data-stab="collecting">Collecting</button>
+    <button class="tab stab" data-stab="profiles">Saved configurations</button>
+  </nav>
+
+  <section class="set-panel" id="stab-topic">
+    <div class="card">
+      <h2>Google News searches</h2>
+      <p class="help">Each line is one Google News search, run every time you collect. Put exact phrases in quotes, e.g.
+        <code>"Filipino nurses"</code>. Groups only label the searches in Feed health. Outlets with no feed are searched
+        automatically with <code>site:</code>, so they don't need a line here.</p>
+      <div id="groups"></div>
+      <button id="addGroup">Add a group</button>
+    </div>
+    <div class="card">
+      <h2>Filter terms</h2>
+      <p class="help">One per line, matched as whole words, any case. Sources set to “keep only on-topic items” keep a story only
+        if it mentions one of these. Every story records which terms it mentions, which drives the “Only stories that mention
+        a filter term” box.</p>
+      <textarea id="filterTerms" class="mono"></textarea>
+    </div>
+    <div class="savebar"><button class="primary" data-save="topic">Save topic words</button><span class="ok-msg" data-msg="topic"></span></div>
+  </section>
+
+  <section class="set-panel hide" id="stab-sources">
+    <div class="card">
+      <h2>Tiers</h2>
+      <p class="help">Your own ranking of outlets. Each source gets a tier, shown as a badge on its stories. The Ranking tab can
+        add bonus points for some tiers.</p>
+      <div id="tiers"></div>
+      <button id="addTier">Add a tier</button>
+    </div>
+    <div class="card">
+      <div class="row"><h2 class="grow" style="margin:0">Sources <span class="sub" id="srcCount"></span></h2>
+        <input type="search" id="srcFilter" placeholder="Find a source" style="min-width:200px;flex:0">
+        <button id="addSource">Add a source</button></div>
+      <p class="help">An outlet's RSS feed is the best way in (often <code>https://site.com/feed</code>). If it has none, leave
+        feeds empty and give its web address: the reader searches Google News for it instead.</p>
+      <div id="sources"></div>
+    </div>
+    <div class="savebar"><button class="primary" data-save="sources">Save sources</button><span class="ok-msg" data-msg="sources"></span></div>
+  </section>
+
+  <section class="set-panel hide" id="stab-ranking">
+    <div class="card">
+      <h2>Who the newsletter is for</h2>
+      <p class="help">Claude grades each story for this reader. Example: “Filipinos living in the United States”.</p>
+      <input type="text" id="audience">
+    </div>
+    <div class="card">
+      <h2>How the 0 to 100 score is built</h2>
+      <p class="help">Claude gives every story three grades from 0 to 5. These weights turn them into one score. Changing weights
+        re-scores graded stories at once, at no cost.</p>
+      <div class="grid3">
+        <label class="field"><span>Engagement weight</span><input type="number" step="0.05" min="0" id="wE" style="width:100%"></label>
+        <label class="field"><span>Relevance weight</span><input type="number" step="0.05" min="0" id="wR" style="width:100%"></label>
+        <label class="field"><span>Impact weight</span><input type="number" step="0.05" min="0" id="wI" style="width:100%"></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>Bonus points for stories from these tiers</span>
+          <div class="row" id="bonusTiers"></div></label>
+        <label class="field"><span>Bonus points</span><input type="number" step="1" min="0" max="20" id="bonusPts" style="width:100%"></label>
+      </div>
+      <label class="field"><span>Off-topic cutoff: stories with relevance at or below this score near zero</span>
+        <select id="offTopic"><option>0</option><option>1</option><option>2</option></select></label>
+      <div class="sub" id="weightExample"></div>
+    </div>
+    <div class="card">
+      <h2>Sections</h2>
+      <p class="help">Claude files each story under one of these (or none). They appear as badges on stories.</p>
+      <div id="sections"></div><button data-additem="sections">Add a section</button>
+      <h3>Flags</h3>
+      <p class="help">Labels Claude may add, such as “Opinion” or “Needs a second source”.</p>
+      <div id="flags"></div><button data-additem="flags">Add a flag</button>
+    </div>
+    <div class="card">
+      <h2>What makes a story engaging</h2>
+      <p class="help">Guidance for the engagement grade: what raises it and what lowers it for this audience.</p>
+      <textarea id="guide" class="tall" style="min-height:200px"></textarea>
+      <h3>Rubric</h3>
+      <p class="help">Anything else Claude should know: the reader, what each grade means, rules of thumb. Written like a note to an editor.</p>
+      <textarea id="rubric" class="mono tall"></textarea>
+    </div>
+    <div class="savebar"><button class="primary" data-save="ranking">Save ranking</button>
+      <span class="sub" id="rubricVersion"></span><span class="ok-msg" data-msg="ranking"></span></div>
+  </section>
+
+  <section class="set-panel hide" id="stab-collecting">
+    <div class="card">
+      <h2>How far back to read</h2>
+      <div class="grid2">
+        <label class="field"><span>Never read further back than (days)</span><input type="number" min="1" max="90" id="cMax" style="width:100%"></label>
+        <label class="field"><span>First time a feed is read, go back (days)</span><input type="number" min="1" max="90" id="cFirst" style="width:100%"></label>
+      </div>
+      <p class="help">Each feed normally reads back to its last successful read. These are the limits.</p>
+    </div>
+    <div class="card">
+      <h2>Google News</h2>
+      <label class="inline"><input type="checkbox" id="cGn"> Run the Google News searches</label>
+      <div class="grid2">
+        <label class="field"><span>Language (e.g. en-US, tl)</span><input type="text" id="cLang"></label>
+        <label class="field"><span>Country edition (two letters, e.g. US, PH)</span><input type="text" id="cCountry"></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Safety limit</h2>
+      <label class="field"><span>Most new stories saved in one run</span><input type="number" min="50" max="20000" id="cCap" style="width:160px"></label>
+      <p class="help">Caps how many stories a run can add, which also caps what AI grading could ever be asked to read.</p>
+    </div>
+    <div class="savebar"><button class="primary" data-save="collecting">Save</button><span class="ok-msg" data-msg="collecting"></span></div>
+  </section>
+
+  <section class="set-panel hide" id="stab-profiles">
+    <div class="card">
+      <h2>Saved configurations</h2>
+      <p class="help">Each configuration has its own topic words, sources, ranking and stories. Switch between them with the menu at the top.</p>
+      <div id="profileList"></div>
+    </div>
+    <div class="card">
+      <h2>New configuration</h2>
+      <div class="grid2">
+        <label class="field"><span>Name</span><input type="text" id="newName" placeholder="e.g. Bay Area housing"></label>
+        <label class="field"><span>Start from</span><select id="newFrom"></select></label>
+      </div>
+      <button class="primary" id="createProfile">Create and open it</button>
+    </div>
+    <div class="card">
+      <h2>Bring in stories from the old reader</h2>
+      <p class="help">If you used the earlier version (the one started from a Terminal window), its stories, picks and grades are in
+        <code>pipeline/data/newsletter.db</code>. Choosing that file replaces the stories in the open configuration
+        (<strong id="importTarget"></strong>). The current stories are kept in a backup file.</p>
+      <div class="row"><input type="file" id="importFile" accept=".db,.sqlite,application/octet-stream">
+        <button id="importBtn">Import</button></div>
+      <div class="sub" id="importMsg"></div>
+    </div>
+    <div class="card">
+      <h2>Where your data lives</h2>
+      <p class="help">Configurations, stories and your API key are kept on this computer in <code id="dataFolder"></code>.
+        Deleted configurations are moved to its <code>deleted</code> folder, not erased.</p>
+      <button id="openFolder">Show in Finder</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const api = (p, body) => fetch(p, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {})
+  .then(r => r.json());
+let stories = [], polling = null, scorePolling = null, plan = null, INFO = {};
+let SECTION = {}, TIERS = {};
+
+function ago(iso) {
+  if (!iso) return "no date";
+  const d = new Date(iso), mins = (Date.now() - d) / 60000;
+  if (mins < 60) return `${Math.max(1, Math.round(mins))} min ago`;
+  if (mins < 60 * 24) return `${Math.round(mins / 60)} h ago`;
+  const days = Math.round(mins / 1440);
+  return days < 7 ? `${days} d ago` : d.toLocaleDateString(undefined, {month: "short", day: "numeric"});
+}
+function when(iso) { return iso ? new Date(iso).toLocaleString(undefined, {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"}) : "never"; }
+
+async function loadInfo() {
+  const i = INFO = await api("/api/info");
+  SECTION = i.sections; TIERS = i.tiers;
+  const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  $("#info").textContent = `${pl(i.sources, "source")} and ${pl(i.queries, "Google News search").replace("searchs", "searches")} · ${i.total_stories} stories saved · last collected ${when(i.last_run)}`;
+  $("#maxDays").value = i.max_days_back;
+  $("#profileSel").innerHTML = i.profiles.map(p => `<option value="${esc(p.id)}" ${p.id === i.profile.id ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+  $("#quitBtn").classList.toggle("hide", i.desktop);
+  document.title = `${i.profile.name} · Newsletter Reader`;
+}
+
+async function loadStories() {
+  stories = await api("/api/stories?days=" + $("#days").value);
+  const outlets = [...new Set(stories.map(s => s.outlet || "unknown"))].sort((a, b) => a.localeCompare(b));
+  const cur = $("#outlet").value;
+  $("#outlet").innerHTML = `<option value="">All outlets (${outlets.length})</option>` +
+    outlets.map(o => `<option ${o === cur ? "selected" : ""}>${esc(o)}</option>`).join("");
+  render();
+}
+
+function storyHtml(s) {
+  const tier = s.tier ? `<span class="badge ${s.tier === 1 ? "t1" : ""}" title="tier ${s.tier}">${esc(TIERS[s.tier] || "tier " + s.tier)}</span>` : `<span class="badge">not in source list</span>`;
+  const ch = s.channel === "google_news" ? `<span class="badge">via Google News</span>` : "";
+  const dup = s.duplicate_of ? `<span class="badge dup">duplicate</span>` : "";
+  const sim = s.similar ? `<button class="link" data-similar="${s.id}">+${s.similar} similar</button>` : "";
+  const sc = s.score == null ? "" : `<span class="score ${s.score >= 70 ? "hi" : s.score >= 45 ? "mid" : "lo"}" title="AI score, 0-100">${s.score}</span>`;
+  const sec = s.section && s.section !== "none" ? `<span class="badge">${esc(SECTION[s.section] || s.section)}</span>` : "";
+  const flags = (s.score_flags || "").split(",").filter(Boolean).map(f => `<span class="badge dup">${esc(INFO.flags?.[f] || f)}</span>`).join(" ");
+  const why = s.reason ? `<div class="why">${esc(s.reason)}<span class="g">engagement ${s.engagement}/5 · relevance ${s.relevance}/5 · impact ${s.impact}/5</span></div>` : "";
+  return `<div class="story ${s.picked ? "picked" : ""}" id="s${s.id}">
+    <input type="checkbox" data-pick="${s.id}" ${s.picked ? "checked" : ""} title="Pick for the next issue">
+    <div>
+      <div class="meta">${sc} <strong>${esc(s.outlet)}</strong> ${tier} ${ch} ${sec} ${flags} ${dup} <span>${ago(s.published_at || s.first_seen_at)}</span> ${sim}</div>
+      <a class="title" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>
+      ${why}
+      ${s.summary ? `<div class="summary" title="Click to expand">${esc(s.summary)}</div>` : ""}
+      <div class="similar hide" id="sim${s.id}"></div>
+    </div></div>`;
+}
+
+function render() {
+  const q = $("#q").value.trim().toLowerCase(), outlet = $("#outlet").value, ch = $("#channel").value;
+  const since = Date.now() - (+$("#days").value) * 86400000;
+  const list = stories.filter(s =>
+    new Date(s.published_at || s.first_seen_at) >= since &&
+    (!$("#hideDups").checked || !s.duplicate_of) &&
+    (!$("#kwOnly").checked || s.keyword_hits) &&
+    (!outlet || (s.outlet || "unknown") === outlet) &&
+    (!ch || s.channel === ch) &&
+    (!q || (s.title + " " + (s.summary || "") + " " + (s.reason || "")).toLowerCase().includes(q)) &&
+    (+$("#minScore").value === 0 || (s.score ?? -1) >= +$("#minScore").value));
+  const by = $("#sort").value, val = s => by === "engagement" ? (s.engagement ?? -1) * 1000 + (s.score ?? -1) : (s.score ?? -1);
+  if (by !== "new") list.sort((a, b) => val(b) - val(a));
+  const inPeriod = stories.filter(s => new Date(s.published_at || s.first_seen_at) >= since).length;
+  $("#storyCount").textContent = `${list.length} stories shown of ${inPeriod} in this period`;
+  $("#storyList").innerHTML = list.length ? list.map(storyHtml).join("")
+    : `<div class="empty">${inPeriod ? "No stories match these filters." : INFO.sources + INFO.queries ? "No stories yet. Click “Collect new stories” above." : "This configuration has no sources or searches yet. Add some under Settings."}</div>`;
+  renderPicks();
+}
+
+function renderPicks() {
+  const picks = stories.filter(s => s.picked);
+  $("#pickCount").textContent = picks.length ? `(${picks.length})` : "";
+  $("#pickList").innerHTML = picks.length ? picks.map(storyHtml).join("") : `<div class="empty">No picks yet.</div>`;
+}
+
+async function loadFeeds() {
+  const rows = await api("/api/feeds");
+  if (!rows.length) { $("#feedTable").innerHTML = `<tr><td class="empty">Nothing collected yet.</td></tr>`; return; }
+  const errs = rows.filter(r => r.last_status === "error").length;
+  $("#feedTable").innerHTML = `<caption style="text-align:left;padding:0 8px 10px" class="sub">${rows.length} feeds and searches · ${errs} with errors on the last run</caption>
+    <tr><th>Feed or search</th><th>Status</th><th>Last read</th><th>Items</th><th>New</th><th>Pages</th><th>Notes</th></tr>` +
+    rows.map(r => `<tr>
+      <td>${esc(r.kind === "rss" ? r.label : "Google News: " + r.key.slice(6))}</td>
+      <td><span class="pill ${esc(r.last_status)}">${r.last_status === "not_modified" ? "no change" : esc(r.last_status)}</span></td>
+      <td>${when(r.last_attempt_at)}</td><td>${r.last_items ?? ""}</td><td>${r.last_new ?? ""}</td><td>${r.last_pages ?? ""}</td>
+      <td>${r.last_error ? `<span class="err">${esc(r.last_error)}</span>` : `<span class="note">${esc(r.last_note || "")}</span>`}</td></tr>`).join("");
+}
+
+async function pollCollect() {
+  const j = await api("/api/collect");
+  $("#log").textContent = j.log.join("\n");
+  $("#log").scrollTop = $("#log").scrollHeight;
+  $("#collectBtn").disabled = j.running;
+  $("#collectBtn").textContent = j.running ? "Collecting…" : "Collect new stories";
+  if (j.running) {
+    const done = j.log.filter(l => l.startsWith("  ")).length;
+    $("#collectStatus").textContent = `Working… ${done} feeds and searches read so far. This takes a few minutes.`;
+  } else if (j.result) {
+    const r = j.result;
+    $("#collectStatus").textContent = r.error ? `Stopped with an error: ${r.error}` :
+      `Finished: ${r.new} new stories, ${r.duplicates} duplicates${r.errors ? `, ${r.errors} feeds had errors (see Feed health)` : ""}.`;
+  }
+  if (!j.running && polling) { clearInterval(polling); polling = null; loadInfo(); loadStories(); loadFeeds(); loadPlan(); }
+  if (j.running && !polling) polling = setInterval(pollCollect, 1500);
+}
+
+$("#collectBtn").onclick = async () => {
+  await api("/api/collect", {max_days: $("#maxDays").value, only: $("#only").value});
+  $("#log").classList.add("show"); $("#toggleLog").textContent = "Hide progress";
+  pollCollect();
+};
+$("#toggleLog").onclick = () => {
+  const on = $("#log").classList.toggle("show");
+  $("#toggleLog").textContent = on ? "Hide progress" : "Show progress";
+};
+document.querySelectorAll(".tab:not(.stab)").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab:not(.stab)").forEach(x => x.classList.toggle("on", x === t));
+  ["stories", "picks", "feeds"].forEach(n => $("#tab-" + n).classList.toggle("hide", n !== t.dataset.tab));
+  if (t.dataset.tab === "feeds") loadFeeds();
+});
+["#q", "#outlet", "#channel", "#hideDups", "#kwOnly", "#sort", "#minScore"].forEach(s => $(s).addEventListener("input", render));
+$("#days").onchange = () => { loadStories(); loadPlan(); };
+
+document.addEventListener("click", async e => {
+  const p = e.target.closest("[data-pick]");
+  if (p) {
+    const id = +p.dataset.pick;
+    await api("/api/pick", {id, picked: p.checked});
+    const s = stories.find(x => x.id === id); if (s) s.picked = p.checked ? 1 : 0;
+    document.querySelectorAll("#s" + id).forEach(el => el.classList.toggle("picked", p.checked));
+    renderPicks();
+    return;
+  }
+  if (e.target.closest("[data-view]")) return showView(e.target.closest("[data-view]").dataset.view);
+  if (e.target.closest(".stab")) return showStab(e.target.closest(".stab").dataset.stab);
+  const sim = e.target.closest("[data-similar]");
+  if (sim) {
+    const box = sim.closest(".story").querySelector(".similar");
+    if (box.classList.toggle("hide")) return;
+    const rows = await api("/api/similar?id=" + sim.dataset.similar);
+    box.innerHTML = "<ul style='margin:0;padding-left:16px'>" + rows.map(r =>
+      `<li>${esc(r.outlet)}: <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a></li>`).join("") + "</ul>";
+    return;
+  }
+  if (e.target.classList.contains("summary")) e.target.classList.toggle("open");
+});
+$("#downloadPicks").onclick = () => { location.href = "/api/picks.csv"; };
+$("#clearPicks").onclick = async () => {
+  if (!$("#clearPicks").dataset.armed) {
+    $("#clearPicks").dataset.armed = "1"; $("#clearPicks").textContent = "Click again to clear";
+    setTimeout(() => { delete $("#clearPicks").dataset.armed; $("#clearPicks").textContent = "Clear all picks"; }, 3000);
+    return;
+  }
+  await api("/api/clear-picks", {}); delete $("#clearPicks").dataset.armed; $("#clearPicks").textContent = "Clear all picks";
+  stories.forEach(s => s.picked = 0); render();
+};
+
+async function loadPlan() {
+  const m = $("#model").value;
+  plan = await api(`/api/score/plan?days=${$("#days").value}&model=${m || ""}&rescore=${$("#rescore").checked ? 1 : 0}`);
+  if (!$("#model").options.length) {
+    $("#model").innerHTML = plan.models.map(x => `<option value="${x.id}" ${x.id === plan.default_model ? "selected" : ""}>${esc(x.label)}</option>`).join("");
+  }
+  const est = plan.estimates[$("#model").value];
+  $("#scorePlan").textContent = plan.count
+    ? `${plan.count} stories to grade in the ${$("#days").selectedOptions[0].text.toLowerCase()} (duplicates skipped). Estimated cost: about $${est < 0.01 ? "0.01" : est.toFixed(2)}.`
+    : `Every story in the ${$("#days").selectedOptions[0].text.toLowerCase()} already has a grade.`;
+  $("#scoreBtn").disabled = !plan.count || (scorePolling !== null);
+  $("#keyBox").classList.toggle("hide", plan.has_credentials);
+}
+
+async function pollScore() {
+  const j = await api("/api/score");
+  $("#scoreLog").textContent = j.log.join("\n");
+  $("#scoreLog").scrollTop = $("#scoreLog").scrollHeight;
+  $("#scoreBtn").textContent = j.running ? "Grading…" : "Grade stories with AI";
+  if (j.running) {
+    $("#scoreBtn").disabled = true;
+    const last = [...j.log].reverse().find(l => l.includes("scored")) || "Starting…";
+    $("#scoreStatus").textContent = last.trim();
+  } else if (j.result) {
+    const r = j.result;
+    $("#scoreStatus").textContent = r.error ? `Stopped with an error: ${r.error}` :
+      `Finished: ${r.scored} graded${r.failed ? `, ${r.failed} failed (see progress)` : ""}. Actual cost about $${(r.cost_usd || 0).toFixed(2)}.`;
+  }
+  if (!j.running && scorePolling) { clearInterval(scorePolling); scorePolling = null; await loadStories(); $("#sort").value = "score"; render(); }
+  if (j.running && !scorePolling) scorePolling = setInterval(pollScore, 1500);
+  if (!j.running) loadPlan();
+}
+
+$("#scoreBtn").onclick = async () => {
+  if (!plan || !plan.has_credentials) { $("#keyBox").classList.remove("hide"); return; }
+  const res = await api("/api/score", {days: $("#days").value, model: $("#model").value, rescore: $("#rescore").checked});
+  if (res.error) { $("#scoreStatus").textContent = res.error; return; }
+  $("#scoreLog").classList.add("show"); $("#toggleScoreLog").textContent = "Hide progress";
+  pollScore();
+};
+$("#toggleScoreLog").onclick = () => {
+  const on = $("#scoreLog").classList.toggle("show");
+  $("#toggleScoreLog").textContent = on ? "Hide progress" : "Show progress";
+};
+$("#model").onchange = loadPlan; $("#rescore").onchange = loadPlan;
+$("#saveKey").onclick = async () => {
+  const r = await api("/api/key", {key: $("#keyInput").value});
+  $("#keyErr").textContent = r.error || "";
+  if (!r.error) { $("#keyInput").value = ""; loadPlan(); }
+};
+
+// ---------------------------------------------------------------- settings
+let CFG = null;
+const lines = s => s.split("\n").map(x => x.trim()).filter(Boolean);
+const num = (v, d) => { const n = parseFloat(v); return isNaN(n) ? d : n; };
+
+function showView(v) {
+  document.querySelectorAll("[data-view]").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  $("#view-reader").classList.toggle("hide", v !== "reader");
+  $("#view-settings").classList.toggle("hide", v !== "settings");
+  if (v === "settings") loadConfig();
+}
+function showStab(n) {
+  document.querySelectorAll(".stab").forEach(b => b.classList.toggle("on", b.dataset.stab === n));
+  document.querySelectorAll(".set-panel").forEach(p => p.classList.toggle("hide", p.id !== "stab-" + n));
+}
+
+async function loadConfig() {
+  CFG = await api("/api/config");
+  renderTopic(); renderSources(); renderRanking(); renderCollecting(); renderProfiles();
+  document.querySelectorAll("[data-msg]").forEach(m => m.textContent = "");
+}
+
+// topic
+function renderTopic() {
+  $("#groups").innerHTML = CFG.topic.groups.map((g, i) => `<div class="group" data-group="${i}">
+    <div class="listrow"><input type="text" value="${esc(g.name)}" data-k="name" placeholder="Group name">
+      <button class="link danger" data-delgroup="${i}">Remove group</button></div>
+    <textarea class="mono" data-k="queries" placeholder="One search per line">${esc(g.queries.join("\n"))}</textarea></div>`).join("")
+    || `<div class="sub">No searches yet.</div>`;
+  $("#filterTerms").value = CFG.topic.filter_terms.join("\n");
+}
+function readTopic() {
+  CFG.topic.groups = [...document.querySelectorAll("[data-group]")].map(el => ({
+    name: el.querySelector("[data-k=name]").value, queries: lines(el.querySelector("[data-k=queries]").value)}));
+  CFG.topic.filter_terms = lines($("#filterTerms").value);
+  return {groups: CFG.topic.groups, filter_terms: CFG.topic.filter_terms};
+}
+$("#addGroup").onclick = () => { readTopic(); CFG.topic.groups.push({name: "searches", queries: []}); renderTopic();
+  document.querySelector("[data-group]:last-child textarea")?.focus(); };
+
+// sources
+function tierOptions(sel) {
+  return CFG.sources.tiers.map(t => `<option value="${t.tier}" ${+t.tier === +sel ? "selected" : ""}>${t.tier}: ${esc(t.label)}</option>`).join("");
+}
+function renderSources(openIdx) {
+  $("#tiers").innerHTML = CFG.sources.tiers.map((t, i) => `<div class="listrow" data-tier="${i}">
+    <span style="width:52px" class="sub">Tier ${t.tier}</span><input type="text" value="${esc(t.label)}">
+    <button class="link danger" data-deltier="${i}">Remove</button></div>`).join("");
+  const f = ($("#srcFilter").value || "").toLowerCase();
+  $("#srcCount").textContent = `(${CFG.sources.list.length})`;
+  $("#sources").innerHTML = CFG.sources.list.map((s, i) => {
+    const hidden = f && !s.name.toLowerCase().includes(f);
+    const how = s.feeds.length ? `${s.feeds.length} feed${s.feeds.length > 1 ? "s" : ""}` : s.fallback_site ? "Google News site search" : "no feed or site yet";
+    return `<details class="src ${hidden ? "hide" : ""}" data-src="${i}" ${i === openIdx ? "open" : ""}>
+      <summary><strong>${esc(s.name || "New source")}</strong><span class="badge">${esc((CFG.sources.tiers.find(t => +t.tier === +s.tier) || {}).label || "tier " + s.tier)}</span>
+        <span class="sub">${how}${s.keyword_filter ? " · on-topic items only" : ""}</span></summary>
+      <div class="body">
+        <div class="grid2">
+          <label class="field"><span>Name</span><input type="text" data-k="name" value="${esc(s.name)}"></label>
+          <label class="field"><span>Tier</span><select data-k="tier">${tierOptions(s.tier)}</select></label>
+        </div>
+        <label class="field"><span>Feed addresses (one per line)</span>
+          <textarea class="mono" data-k="feeds" style="min-height:60px" placeholder="https://example.com/feed">${esc(s.feeds.join("\n"))}</textarea></label>
+        <div class="row"><button data-testsrc="${i}">Test feeds</button><div class="test-res grow" id="test${i}"></div></div>
+        <div class="grid2">
+          <label class="field"><span>Web address, for Google News if there's no feed</span>
+            <input type="text" data-k="fallback_site" value="${esc(s.fallback_site)}" placeholder="example.com"></label>
+          <label class="field"><span>Note</span><input type="text" data-k="note" value="${esc(s.note)}"></label>
+        </div>
+        <div class="row"><label class="inline"><input type="checkbox" data-k="keyword_filter" ${s.keyword_filter ? "checked" : ""}>
+          Keep only on-topic items (those that mention a filter term). Use for general outlets.</label>
+          <span class="grow"></span><button class="link danger" data-delsrc="${i}">Remove source</button></div>
+      </div></details>`; }).join("") || `<div class="empty">No sources yet. Click “Add a source”.</div>`;
+}
+function readSources() {
+  CFG.sources.tiers = [...document.querySelectorAll("[data-tier]")].map((el, i) => ({tier: CFG.sources.tiers[i].tier, label: el.querySelector("input").value}));
+  document.querySelectorAll("[data-src]").forEach(el => {
+    const s = CFG.sources.list[+el.dataset.src], g = k => el.querySelector(`[data-k=${k}]`);
+    Object.assign(s, {name: g("name").value.trim(), tier: +g("tier").value, feeds: lines(g("feeds").value),
+      fallback_site: g("fallback_site").value.trim(), note: g("note").value, keyword_filter: g("keyword_filter").checked});
+  });
+  return CFG.sources;
+}
+function openSources() { return [...document.querySelectorAll("[data-src][open]")].map(el => +el.dataset.src); }
+$("#addSource").onclick = () => { readSources(); $("#srcFilter").value = "";
+  CFG.sources.list.unshift({name: "", tier: CFG.sources.tiers[0]?.tier || 1, feeds: [], fallback_site: "", keyword_filter: false, note: "", label: ""});
+  renderSources(0); document.querySelector("[data-src='0'] input").focus(); };
+$("#addTier").onclick = () => { readSources(); const n = Math.max(0, ...CFG.sources.tiers.map(t => +t.tier)) + 1;
+  CFG.sources.tiers.push({tier: n, label: ""}); renderSources(); };
+$("#srcFilter").oninput = () => { readSources(); renderSources(); };
+
+// ranking
+function renderItems(kind) {
+  $("#" + kind).innerHTML = CFG.ranking[kind].map((x, i) => `<div class="listrow" data-item="${kind}" data-i="${i}">
+    <input type="text" value="${esc(x.label)}" placeholder="Name"><code title="Saved as" style="min-width:150px">${esc(x.id || "new")}</code>
+    <button class="link danger" data-delitem="${kind}" data-i="${i}">Remove</button></div>`).join("") || `<div class="sub">None.</div>`;
+}
+function renderRanking() {
+  const r = CFG.ranking;
+  $("#audience").value = r.audience; $("#guide").value = r.engagement_guide; $("#rubric").value = r.rubric;
+  $("#wE").value = r.weights.engagement; $("#wR").value = r.weights.relevance; $("#wI").value = r.weights.impact;
+  $("#bonusPts").value = r.bonus.points; $("#offTopic").value = r.off_topic_relevance;
+  $("#bonusTiers").innerHTML = CFG.sources.tiers.map(t => `<label class="inline"><input type="checkbox" value="${t.tier}"
+    ${(r.bonus.tiers || []).map(Number).includes(+t.tier) ? "checked" : ""}> ${esc(t.label || "Tier " + t.tier)}</label>`).join("");
+  renderItems("sections"); renderItems("flags");
+  $("#rubricVersion").textContent = `Grading instructions version ${r.version}. Saving a change to the reader, sections, flags, guidance or rubric starts version ${r.version + 1}; stories graded before then count as ungraded again.`;
+  weightExample();
+}
+function readItems(kind) {
+  return [...document.querySelectorAll(`[data-item=${kind}]`)].map(el => ({id: CFG.ranking[kind][+el.dataset.i].id, label: el.querySelector("input").value.trim()}))
+    .filter(x => x.label);
+}
+function readRanking() {
+  const r = CFG.ranking;
+  Object.assign(r, {audience: $("#audience").value, engagement_guide: $("#guide").value, rubric: $("#rubric").value,
+    weights: {engagement: num($("#wE").value, 0), relevance: num($("#wR").value, 0), impact: num($("#wI").value, 0)},
+    bonus: {tiers: [...$("#bonusTiers").querySelectorAll("input:checked")].map(x => +x.value), points: num($("#bonusPts").value, 0)},
+    off_topic_relevance: +$("#offTopic").value, sections: readItems("sections"), flags: readItems("flags")});
+  return r;
+}
+function weightExample() {
+  const w = {e: num($("#wE").value, 0), r: num($("#wR").value, 0), i: num($("#wI").value, 0)}, tot = w.e + w.r + w.i || 1;
+  const sc = (e, r, i) => Math.round((w.e * e + w.r * r + w.i * i) / tot / 5 * 100);
+  $("#weightExample").textContent = `Example: engagement 5, relevance 3, impact 2 scores ${sc(5, 3, 2)}; engagement 2, relevance 5, impact 5 scores ${sc(2, 5, 5)} (before any tier bonus).`;
+}
+["#wE", "#wR", "#wI"].forEach(s => $(s).addEventListener("input", weightExample));
+
+// collecting
+function renderCollecting() {
+  const c = CFG.collecting;
+  $("#cMax").value = c.max_days_back; $("#cFirst").value = c.first_run_days; $("#cGn").checked = c.google_news;
+  $("#cLang").value = c.language; $("#cCountry").value = c.country; $("#cCap").value = c.max_new_stories_per_run;
+}
+function readCollecting() {
+  return {max_days_back: $("#cMax").value, first_run_days: $("#cFirst").value, google_news: $("#cGn").checked,
+    language: $("#cLang").value, country: $("#cCountry").value, max_new_stories_per_run: $("#cCap").value};
+}
+
+// profiles
+function renderProfiles() {
+  const cur = INFO.profile.id;
+  $("#profileList").innerHTML = INFO.profiles.map(p => `<div class="profile-row">
+    <strong class="grow">${esc(p.name)}</strong>${p.id === cur ? `<span class="tag">open now</span>` : `<button data-openprof="${esc(p.id)}">Open</button>`}
+    <button data-renprof="${esc(p.id)}" data-name="${esc(p.name)}">Rename</button>
+    ${INFO.profiles.length > 1 ? `<button class="danger" data-delprof="${esc(p.id)}">Delete</button>` : ""}</div>`).join("");
+  $("#newFrom").innerHTML = `<option value="copy:${esc(cur)}">A copy of “${esc(INFO.profile.name)}”</option>
+    <option value="template:blank">A blank configuration</option>
+    <option value="template:filipino-american">The original Filipino American news setup</option>`;
+  $("#importTarget").textContent = INFO.profile.name;
+  $("#dataFolder").textContent = INFO.data_folder;
+}
+
+async function save(part) {
+  const data = {topic: readTopic, sources: readSources, ranking: readRanking, collecting: readCollecting}[part]();
+  const btn = document.querySelector(`[data-save=${part}]`), msg = document.querySelector(`[data-msg=${part}]`);
+  btn.disabled = true; msg.textContent = ""; msg.className = "ok-msg";
+  const r = await api("/api/config", {part, data});
+  btn.disabled = false;
+  if (r.error) { msg.className = "err"; msg.textContent = r.error; return; }
+  let note = "Saved.";
+  if (r.ranking_changed) note += ` Grading instructions are now version ${r.version}: use “Grade stories with AI” to re-grade.`;
+  if (r.rescored) note += ` Re-scored ${r.rescored} graded stories with the new weights.`;
+  const open = part === "sources" ? openSources() : [];
+  await loadConfig(); await loadInfo(); loadStories(); loadPlan();
+  if (open.length) open.forEach(i => document.querySelector(`[data-src='${i}']`)?.setAttribute("open", ""));
+  document.querySelector(`[data-msg=${part}]`).textContent = note;
+}
+
+document.addEventListener("click", async e => {
+  const d = e.target.closest("[data-save],[data-delgroup],[data-deltier],[data-delsrc],[data-testsrc],[data-additem],[data-delitem],[data-openprof],[data-renprof],[data-delprof]");
+  if (!d) return;
+  const ds = d.dataset;
+  if (ds.save) return save(ds.save);
+  if (ds.delgroup) { readTopic(); CFG.topic.groups.splice(+ds.delgroup, 1); return renderTopic(); }
+  if (ds.deltier) { readSources(); CFG.sources.tiers.splice(+ds.deltier, 1); return renderSources(); }
+  if (ds.delsrc) {
+    if (!d.dataset.armed) { d.dataset.armed = 1; d.textContent = "Click again to remove"; return; }
+    readSources(); CFG.sources.list.splice(+ds.delsrc, 1); return renderSources();
+  }
+  if (ds.testsrc) {
+    readSources(); const s = CFG.sources.list[+ds.testsrc], out = $("#test" + ds.testsrc);
+    if (!s.feeds.length) { out.innerHTML = `<span class="sub">No feed addresses to test.${s.fallback_site ? " This source will be searched on Google News." : ""}</span>`; return; }
+    out.textContent = "Testing…";
+    const res = [];
+    for (const url of s.feeds) {
+      const r = await api("/api/test-feed", {url});
+      res.push(r.ok ? `<div class="ok-msg">✓ ${esc(url)}: ${r.items} items, newest ${when(r.newest)} (“${esc(r.latest_headline.slice(0, 80))}”)</div>`
+        : `<div class="err">✗ ${esc(url)}: ${esc(r.error)}</div>`);
+      out.innerHTML = res.join("");
+    }
+    return;
+  }
+  if (ds.additem) { readRanking(); CFG.ranking[ds.additem].push({id: "", label: ""}); renderItems(ds.additem);
+    document.querySelector(`[data-item=${ds.additem}]:last-child input`)?.focus(); return; }
+  if (ds.delitem) { readRanking(); CFG.ranking[ds.delitem].splice(+ds.i, 1); return renderItems(ds.delitem); }
+  if (ds.openprof) return switchProfile(ds.openprof);
+  if (ds.renprof) {
+    const row = d.closest(".profile-row"), name = ds.name;
+    row.querySelector("strong").outerHTML = `<input type="text" class="grow" value="${esc(name)}">`;
+    d.outerHTML = `<button data-dorename="${esc(ds.renprof)}">Save name</button>`;
+    row.querySelector("input").focus();
+    return;
+  }
+  if (ds.delprof) {
+    if (!d.dataset.armed) { d.dataset.armed = 1; d.textContent = "Click again to delete"; return; }
+    const r = await api("/api/profiles/delete", {id: ds.delprof});
+    if (r.error) { $("#topErr").textContent = r.error; return; }
+    return afterProfileChange();
+  }
+});
+document.addEventListener("click", async e => {
+  const d = e.target.closest("[data-dorename]");
+  if (!d) return;
+  const r = await api("/api/profiles/rename", {id: d.dataset.dorename, name: d.closest(".profile-row").querySelector("input").value});
+  if (r.error) { $("#topErr").textContent = r.error; return; }
+  afterProfileChange(true);
+});
+
+async function afterProfileChange(stay) {
+  $("#topErr").textContent = "";
+  $("#log").textContent = $("#scoreLog").textContent = $("#collectStatus").textContent = $("#scoreStatus").textContent = "";
+  await loadInfo(); loadStories(); loadPlan(); pollCollect(); pollScore();
+  if (!$("#view-settings").classList.contains("hide")) loadConfig();
+}
+async function switchProfile(id) {
+  const r = await api("/api/profiles/switch", {id});
+  if (r.error) { $("#topErr").textContent = r.error; $("#profileSel").value = INFO.profile.id; return; }
+  afterProfileChange();
+}
+$("#profileSel").onchange = () => switchProfile($("#profileSel").value);
+$("#createProfile").onclick = async () => {
+  const [kind, val] = $("#newFrom").value.split(/:(.*)/s);
+  const r = await api("/api/profiles/create", {name: $("#newName").value, [kind === "copy" ? "copy_from" : "template"]: val});
+  if (r.error) { $("#topErr").textContent = r.error; return; }
+  $("#newName").value = ""; await afterProfileChange(); showStab("topic");
+};
+$("#importBtn").onclick = async () => {
+  const f = $("#importFile").files[0];
+  if (!f) { $("#importMsg").textContent = "Choose the newsletter.db file first."; return; }
+  if (!$("#importBtn").dataset.armed) { $("#importBtn").dataset.armed = 1;
+    $("#importBtn").textContent = `Replace stories in “${INFO.profile.name}”?`; return; }
+  delete $("#importBtn").dataset.armed; $("#importBtn").textContent = "Import"; $("#importMsg").textContent = "Importing…";
+  const r = await fetch("/api/import-db", {method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: f}).then(x => x.json());
+  $("#importMsg").textContent = r.error || `Imported ${r.stories} stories.`;
+  if (!r.error) afterProfileChange();
+};
+$("#openFolder").onclick = () => api("/api/open-folder", {});
+$("#quitBtn").onclick = async () => { await api("/api/quit", {}); document.body.innerHTML = "<main><div class='card'>The reader has stopped. You can close this tab.</div></main>"; };
+
+loadInfo().then(() => { loadStories(); pollCollect(); loadPlan(); pollScore(); });
+</script>
+</body>
+</html>

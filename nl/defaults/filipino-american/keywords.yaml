@@ -1,0 +1,83 @@
+# Keyword library. Used three ways:
+#   1. Google News RSS and GDELT discovery queries (query_groups)
+#   2. Filtering general outlets marked keyword_filter: true (all terms)
+#   3. Hints to the scorer about what counts as relevant
+# Add Fil-Am officials' names under people as you track them.
+
+query_groups:
+  community:
+    - '"Filipino American"'
+    - '"Fil-Am"'
+    - '"Filipino Americans"'
+    - '"Filipino community"'
+    - kababayan
+  immigration:
+    - '"Filipino immigrants"'
+    - '"Filipino immigrant"'
+    - '"Philippine consulate"'
+    - '"Philippine embassy" Washington'
+    - '"Filipino" ICE detained'
+    - '"Filipino" green card'
+    - '"Philippines" visa bulletin'
+  work_and_money:
+    - '"Filipino nurses"'
+    - OFW
+    - balikbayan
+    - '"remittances" Philippines'
+    - '"peso" dollar exchange rate'
+  history_and_veterans:
+    - '"Filipino veterans"'
+    - '"Filipino American History Month"'
+  philippines_us:
+    - '"West Philippine Sea"'
+    - '"Philippines" "United States" alliance'
+    - '"Philippines" tariff'
+
+# Tagalog / Taglish terms: matched in text, not used as standalone search queries
+# (too broad on their own).
+local_terms:
+  - Pinoy
+  - Pinay
+  - Pilipino
+  - kababayan
+  - balikbayan box
+  - Simbang Gabi
+  - padala
+  - OFW
+  - tita
+  - lola
+
+people: []   # e.g. Fil-Am elected officials, consuls general; add as tracked
+
+# Plain terms used to (a) keep only relevant items from general outlets marked
+# keyword_filter: true in sources.yaml, and (b) record which terms each story matched.
+# Case-insensitive, whole-word match.
+filter_terms:
+  - Filipino
+  - Filipinos
+  - Filipina
+  - Fil-Am
+  - FilAm
+  - Philippine
+  - Philippines
+  - Pinoy
+  - Pinay
+  - Pilipino
+  - Pilipinas
+  - kababayan
+  - balikbayan
+  - OFW
+  - OFWs
+  - Manila
+  - Marcos
+  - Duterte
+  - peso
+  - remittance
+  - remittances
+  - West Philippine Sea
+
+# Terms that make an item almost certainly irrelevant (sports scores, celebrity gossip with no community angle).
+# The scorer still decides; this only lowers priority.
+deprioritize:
+  - PBA game
+  - teleserye recap

@@ -1,0 +1,7 @@
+# Topic words. Edited in the app under Settings > Topic words.
+# query_groups: Google News searches, grouped. Use quotes for exact phrases.
+# filter_terms: whole-word, case-insensitive terms that mark a story as on-topic.
+query_groups:
+  main: []
+filter_terms: []
+deprioritize: []

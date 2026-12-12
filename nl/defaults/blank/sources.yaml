@@ -1,0 +1,9 @@
+# Outlets to read. Edited in the app under Settings > Sources.
+# tier: your own ranking of outlets; names for each tier are below.
+# keyword_filter: true keeps only items that mention one of the filter terms.
+# fallback_site: for an outlet with no feed, the reader searches Google News for site:<domain>.
+tiers:
+  1: Core outlet
+  2: General news
+  3: Official or data
+sources: []

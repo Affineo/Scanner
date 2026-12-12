@@ -1,0 +1,181 @@
+# Source list for the collector.
+# tier: 1 = US Fil-Am outlets, 2 = Philippine national, 3 = fact-check, 4 = official/data/community
+# feed_status (checked Dec 12, 2026 by fetching each feed): live | no_feed | not_checked
+# fallback_site: if no feed works, the collector queries Google News RSS with site:<domain>.
+# Google News RSS and GDELT could not be test-fetched from Claude's tools (robots/blocked); confirm on first live run.
+
+tiers:
+  1: US Fil-Am outlet
+  2: Philippine national
+  3: Fact-check
+  4: Official, data or community
+
+sources:
+- name: Inquirer.net USA
+  tier: 1
+  feeds:
+  - https://usa.inquirer.net/feed
+  fallback_site: usa.inquirer.net
+  feed_status: live
+- name: Asian Journal
+  tier: 1
+  feeds:
+  - https://www.asianjournal.com/feed/
+  fallback_site: asianjournal.com
+  feed_status: live
+- name: The FilAm
+  tier: 1
+  feeds:
+  - https://thefilam.net/feed/
+  fallback_site: thefilam.net
+  feed_status: live
+- name: Philippine Daily Mirror
+  tier: 1
+  feeds:
+  - https://www.philippinedailymirror.com/feed/
+  fallback_site: philippinedailymirror.com
+  feed_status: live
+- name: Hawaii Filipino Chronicle
+  tier: 1
+  feeds:
+  - https://thefilipinochronicle.com/feed/
+  fallback_site: thefilipinochronicle.com
+  feed_status: live
+  feed_note: newest item Nov 15; updates about monthly
+- name: Positively Filipino
+  tier: 1
+  feeds:
+  - http://feeds.feedburner.com/PositivelyFilipino
+  fallback_site: positivelyfilipino.com
+  feed_status: live
+- name: The Filipino American Post
+  tier: 1
+  feeds:
+  - https://thefilipinoamericanpost.com/feed/
+  fallback_site: thefilipinoamericanpost.com
+  feed_status: live
+  feed_note: newest item Oct 17; low volume
+- name: AsAmNews (Filipino American)
+  tier: 1
+  feeds:
+  - https://asamnews.com/category/filipinoamerican/feed/
+  fallback_site: asamnews.com
+  feed_status: live
+- name: NextShark
+  tier: 1
+  feeds: []
+  fallback_site: nextshark.com
+  keyword_filter: true
+  feed_status: no_feed
+  feed_note: feed URL errors, no feed link on homepage; use fallback_site
+- name: GMA News
+  tier: 2
+  feeds:
+  - https://data.gmanetwork.com/gno/rss/news/feed.xml
+  - https://data.gmanetwork.com/gno/rss/pinoyabroad/feed.xml
+  fallback_site: gmanetwork.com/news
+  feed_status: live
+- name: Inquirer Global Nation
+  tier: 2
+  feeds:
+  - https://globalnation.inquirer.net/feed
+  fallback_site: globalnation.inquirer.net
+  feed_status: live
+- name: ABS-CBN News
+  tier: 2
+  feeds:
+  - https://www.abs-cbn.com/feed
+  fallback_site: abs-cbn.com/news
+  feed_status: live
+  feed_note: abs-cbn.com/feed mixes news with entertainment (titled Push.com.ph). Not keyword-filtered,
+    since Philippine news rarely says "Philippines"; the scoring step will drop entertainment.
+  keyword_filter: false
+- name: Philstar
+  tier: 2
+  feeds:
+  - https://www.philstar.com/rss/headlines
+  fallback_site: philstar.com
+  feed_status: live
+  feed_note: minor spec issues; feedparser reads it
+- name: Manila Bulletin
+  tier: 2
+  feeds:
+  - https://mb.com.ph/rss/news
+  fallback_site: mb.com.ph
+  feed_status: live
+  feed_note: minor spec issues
+- name: Rappler
+  tier: 2
+  feeds:
+  - https://www.rappler.com/feed/
+  fallback_site: rappler.com
+  needs_second_source: true
+  feed_status: live
+  feed_note: minor spec issues
+- name: VERA Files
+  tier: 3
+  feeds: []
+  fallback_site: verafiles.org
+  feed_status: no_feed
+  feed_note: /feed returns the homepage; no feed link; use fallback_site
+- name: Tsek.PH
+  tier: 3
+  feeds:
+  - https://www.tsek.ph/feed/
+  fallback_site: tsek.ph
+  feed_status: live
+  feed_note: newest item Nov 30
+- name: Philippine Consulate San Francisco
+  tier: 4
+  feeds:
+  - https://pcgsanfrancisco.org/feed/
+  fallback_site: pcgsanfrancisco.org
+  feed_status: live
+- name: Bangko Sentral ng Pilipinas (remittances)
+  tier: 4
+  feeds: []
+  fallback_site: bsp.gov.ph
+  feed_status: not_checked
+  feed_note: monthly data release; check manually or via fallback_site
+- name: US Visa Bulletin
+  tier: 4
+  feeds: []
+  fallback_site: travel.state.gov
+  feed_status: not_checked
+  feed_note: monthly; check manually
+- name: Tanggol Migrante
+  tier: 4
+  feeds: []
+  fallback_site: tanggolmigrante.org
+  label: advocacy group
+  feed_status: no_feed
+  feed_note: feed URL errors
+- name: NAFCON
+  tier: 4
+  feeds: []
+  fallback_site: nafconusa.org
+  label: advocacy group
+  feed_status: no_feed
+  feed_note: redirects to bayanihanresponse.org/feed, which errors
+- name: NaFFAA
+  tier: 4
+  feeds:
+  - https://naffaa.org/feed/
+  fallback_site: naffaa.org
+  label: advocacy group
+  feed_status: live
+  feed_note: newest item Aug 20; low volume
+discovery:
+  google_news_rss:
+    enabled: true
+    base: https://news.google.com/rss/search
+    params:
+      hl: en-US
+      gl: US
+      ceid: US:en
+    lookback: 2d
+  gdelt:
+    enabled: true
+    base: https://api.gdeltproject.org/api/v2/doc/doc
+    timespan: 2d
+    max_records: 75

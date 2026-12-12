@@ -1,0 +1,41 @@
+# Run settings for the reader. Paths are relative to the folder you run from.
+
+reports_dir: reports
+
+lookback:
+  # Each feed is read back to the last successful run (minus overlap_hours, to catch
+  # items that were backdated or published late), but never further than max_days_back.
+  max_days_back: 14
+  # A feed with no previous run goes back this far.
+  first_run_days: 7
+  overlap_hours: 6
+
+rss:
+  # Many feeds (all WordPress sites) serve older items at ?paged=2, 3, ...
+  # The reader keeps paging until it passes the cutoff date or hits max_pages.
+  max_pages: 5
+  timeout_seconds: 20
+  pause_seconds: 0.5        # politeness delay between requests to the same feed
+
+google_news:
+  enabled: true
+  base: https://news.google.com/rss/search
+  params: {hl: en-US, gl: US, ceid: "US:en"}
+  pause_seconds: 2          # Google throttles fast repeat queries
+  # Google News returns at most ~100 items per query and cannot be paged.
+  # If a query hits 100, the report flags it so the query can be narrowed.
+
+http:
+  user_agent: "Mozilla/5.0 (compatible; FilAmNewsletterReader/0.1)"
+
+limits:
+  # Safety cap on stories stored per run. The reader itself uses no AI tokens;
+  # this cap bounds how many stories a later scoring step could ever be asked to read.
+  max_new_stories_per_run: 1500
+
+dedupe:
+  window_days: 7            # compare new headlines against stories from the last N days
+  title_similarity: 0.88    # 0-1; higher means only near-identical headlines are merged
+
+text:
+  summary_words: 500        # keep the first N words of each item's text

@@ -1,0 +1,14 @@
+version: 1
+audience: ""
+engagement_guide: |
+  It rises with personal stakes, a clear "what this means for you" angle, local hooks, and surprise or conflict people will talk about.
+  It falls for routine announcements, process stories, and items the reader can't act on or relate to.
+sections:
+- {id: top, label: Top stories}
+- {id: briefs, label: Briefs}
+flags:
+- {id: opinion, label: Opinion}
+- {id: sponsored, label: Sponsored}
+weights: {engagement: 0.40, relevance: 0.35, impact: 0.25}
+bonus: {tiers: [1], points: 3}
+off_topic_relevance: 1
