@@ -24,6 +24,15 @@ The drafter reads this file. Chris owns the voice; edit it as the newsletter fin
 - Contested Philippine politics: give the Marcos and Duterte camps equal tone; if only one source is supplied, mark `[CHECK: one source]`.
 - Label opinion, advocacy and sponsored content as such.
 
+## Showbiz rules
+
+- Fun and warm, never mean. No comments on bodies, and no guessing about relationships, pregnancies, health or sexuality.
+- Only what the person, their representative or a named outlet's own reporting confirms. No blind items or rumors.
+- Accusations and court cases: say who alleges what, include the response, and mark `[CHECK]`.
+- Leave out celebrities' children unless the parents made the news public themselves.
+- Say who someone is in a few words, for readers who grew up here ("Vice Ganda, comedian and host of It's Showtime").
+- Link to the outlet. Do not reuse its photos; use licensed or official press images only.
+
 ## Format
 
 - Item: bold headline in our words (max 12 words), 2 to 4 sentences, then "Why it matters:" in one sentence for top items, then the link.

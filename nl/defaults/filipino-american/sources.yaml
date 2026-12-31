@@ -88,7 +88,7 @@ sources:
   fallback_site: abs-cbn.com/news
   feed_status: live
   feed_note: abs-cbn.com/feed mixes news with entertainment (titled Push.com.ph). Not keyword-filtered,
-    since Philippine news rarely says "Philippines"; the scoring step will drop entertainment.
+    since Philippine news rarely says "Philippines"; the scoring step sorts entertainment into Showbiz.
   keyword_filter: false
 - name: Philstar
   tier: 2
@@ -112,6 +112,27 @@ sources:
   needs_second_source: true
   feed_status: live
   feed_note: minor spec issues
+- name: GMA News Showbiz
+  tier: 2
+  feeds:
+  - https://data.gmanetwork.com/gno/rss/showbiz/feed.xml
+  fallback_site: gmanetwork.com/news/showbiz
+  feed_status: live
+  feed_note: checked Dec 31, 2026; some items in Tagalog
+- name: Inquirer Entertainment
+  tier: 2
+  feeds:
+  - https://entertainment.inquirer.net/feed
+  fallback_site: entertainment.inquirer.net
+  feed_status: live
+  feed_note: checked Dec 31, 2026; mixes in Hollywood and K-pop; grading marks those down
+- name: Philstar Entertainment
+  tier: 2
+  feeds:
+  - https://www.philstar.com/rss/entertainment
+  fallback_site: philstar.com/entertainment
+  feed_status: live
+  feed_note: checked Dec 31, 2026; mixes in Hollywood; grading marks those down
 - name: VERA Files
   tier: 3
   feeds: []
