@@ -22,6 +22,15 @@ Write the score for the first segment; give a small bonus to stories the second 
 
 `source_tier` (1-4) is taken from sources.yaml, not scored. Unknown outlets are tier 2 at best, and the scorer notes it.
 
+## Showbiz
+
+The Showbiz section is there for engagement, so grade it on its own terms:
+
+- **Relevance:** 3 for news about a well-known Philippine celebrity, film, series or music act. 4 to 5 with a US link (US tour or screening, Fil-Am star, a story the community here is talking about). 2 for minor names, teasers and promos. 0 to 1 for foreign entertainment with no Filipino angle.
+- **Impact:** usually 0 to 1. Do not raise it to help the story rank.
+- **Engagement:** 4 to 5 only for names or moments most readers would recognize and share.
+- Rumors nobody involved has confirmed: engagement 2 at most, and flag `unconfirmed_rumor`.
+
 ## Ranking formula
 
 The app asks Claude for relevance, impact and engagement (novelty and timeliness come later, with the sent log). The weights that turn them into the 0-100 score are set under Settings > Ranking.

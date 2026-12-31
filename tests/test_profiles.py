@@ -21,8 +21,9 @@ def test_first_start_seeds_filipino_profile(tmp_path):
     p = Profiles(tmp_path)
     assert [x["id"] for x in p.list()] == [DEFAULT_PROFILE]
     cfg = p.config(DEFAULT_PROFILE)
-    assert len(cfg.sources) == 23 and "sa_amerika" in cfg.section_ids()
-    assert score.rubric_version(cfg) == "2"  # scores from the old reader stay current
+    assert len(cfg.sources) == 26 and "sa_amerika" in cfg.section_ids()
+    assert "showbiz" in cfg.section_ids() and "unconfirmed_rumor" in cfg.flag_ids()
+    assert score.rubric_version(cfg) == "3"
     assert p.current() == DEFAULT_PROFILE
 
 
@@ -31,7 +32,7 @@ def test_create_copy_blank_rename_delete(tmp_path):
     a = p.create("Bay Area housing", template="blank")
     assert a == "bay-area-housing" and p.config(a).sources == []
     b = p.create("Fil-Am copy", copy_from=DEFAULT_PROFILE)
-    assert len(p.config(b).sources) == 23
+    assert len(p.config(b).sources) == 26
     with pytest.raises(ProfileError):
         p.create("bay area HOUSING")
     p.rename(a, "Housing")
@@ -50,7 +51,7 @@ def test_editing_round_trips_and_validates(tmp_path):
     e = read_editable(d)
     # unchanged save keeps the rubric version
     r = write_editable(d, "ranking", e["ranking"])
-    assert not r["ranking_changed"] and not r["weights_changed"] and p.config(DEFAULT_PROFILE).ranker["version"] == 2
+    assert not r["ranking_changed"] and not r["weights_changed"] and p.config(DEFAULT_PROFILE).ranker["version"] == 3
     # weights only: no new version, but weights_changed
     e["ranking"]["weights"] = {"engagement": 1, "relevance": 1, "impact": 1}
     r = write_editable(d, "ranking", e["ranking"])
@@ -60,7 +61,7 @@ def test_editing_round_trips_and_validates(tmp_path):
     e["ranking"]["sections"].append({"id": "", "label": "Sports & games"})
     r = write_editable(d, "ranking", e["ranking"])
     cfg = p.config(DEFAULT_PROFILE)
-    assert r["ranking_changed"] and cfg.ranker["version"] == 3 and "sports_games" in cfg.section_ids()
+    assert r["ranking_changed"] and cfg.ranker["version"] == 4 and "sports_games" in cfg.section_ids()
 
     e["topic"]["groups"] = [{"name": "Housing Costs", "queries": "rent control\n\n\"eviction\" Oakland"}]
     e["topic"]["filter_terms"] = ["rent", "eviction"]
@@ -164,7 +165,7 @@ def test_app_routes_end_to_end(tmp_path, feed_server):
 
     try:
         info = call("/api/info")
-        assert info["profile"]["id"] == DEFAULT_PROFILE and info["sources"] == 23 and info["sections"]["pera"] == "Pera"
+        assert info["profile"]["id"] == DEFAULT_PROFILE and info["sources"] == 26 and info["sections"]["pera"] == "Pera"
         assert call("/api/profiles/create", {"name": "Housing", "template": "blank"})["ok"]
         assert call("/api/info")["profile"]["name"] == "Housing"
         cfg = call("/api/config")

@@ -34,7 +34,10 @@ Events by metro and one community profile.
 {{EVENTS BLOCK: Chris adds or confirms events}}
 
 ## Kultura
-Food, film, books, creators. 1 to 2 items.
+Food, books, arts, heritage, creators. 1 to 2 items.
+
+## Showbiz
+Celebrity corner: Philippine celebrities, film, TV, music and viral moments. 1 lead item (2 to 3 sentences) and 2 to 3 one-line quick hits. Follow the showbiz rules in the style guide.
 
 ## Sign-off
 One short line, light Taglish. Then the standard footer (postal address, unsubscribe) which beehiiv adds.

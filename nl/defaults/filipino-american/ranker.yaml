@@ -1,6 +1,6 @@
 # How stories are graded. Edited in the app under Settings > Ranking.
 # version goes up by one each time the ranking is changed in the app.
-version: 2
+version: 3
 audience: Filipinos living in the United States
 engagement_guide: |
   It rises with:
@@ -10,9 +10,13 @@ engagement_guide: |
   - a local hook in a large Fil-Am metro (LA, SF Bay, San Diego, Honolulu, Las Vegas, NYC/NJ, Seattle, Chicago, Texas)
   - strong emotion, surprise or conflict that people will talk about with family
   - food, culture and nostalgia with a clear Filipino angle (forward-friendly for US-born readers)
+  - big news about well-known Philippine celebrities and pop culture: weddings, births, deaths, comebacks, awards, hit films and series, P-pop and OPM, viral moments; more so with a US tour, a Fil-Am star or a name parents and kids both know
   It falls for: routine official announcements, process stories, generic Philippine politics with no human angle,
-  celebrity or showbiz items with no community angle, sports scores, and stories the reader can't act on or relate to.
-  Use flag "entertainment_only" for showbiz or celebrity items.
+  episode teasers and recaps, network promos, minor social media posts by celebrities, foreign celebrity news with no Filipino angle,
+  sports scores, and stories the reader can't relate to.
+  Section "showbiz" is for the people and pop culture of Philippine entertainment. Section "kultura" is for food, books, arts, heritage and creators.
+  Use flag "entertainment_only" only for entertainment with no Filipino angle (e.g. Hollywood or K-pop news in a Philippine outlet).
+  Use flag "unconfirmed_rumor" for blind items, breakup or affair speculation, and claims nobody involved has confirmed.
 sections:
 - {id: sa_amerika, label: Sa Amerika}
 - {id: balitang_pinas, label: Balitang Pinas}
@@ -21,13 +25,15 @@ sections:
 - {id: pera, label: Pera}
 - {id: komunidad, label: Komunidad}
 - {id: kultura, label: Kultura}
+- {id: showbiz, label: Showbiz}
 flags:
 - {id: legal, label: Needs attorney review}
 - {id: contested_politics, label: Contested politics (needs a second source)}
 - {id: opinion, label: Opinion}
 - {id: sponsored, label: Sponsored}
 - {id: advocacy_source, label: Advocacy source}
-- {id: entertainment_only, label: Entertainment only}
+- {id: entertainment_only, label: Entertainment with no Filipino angle}
+- {id: unconfirmed_rumor, label: Unconfirmed rumor}
 weights: {engagement: 0.40, relevance: 0.35, impact: 0.25}
 # Points added for stories from these source tiers.
 bonus: {tiers: [1, 3], points: 3}

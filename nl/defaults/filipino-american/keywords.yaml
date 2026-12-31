@@ -32,6 +32,12 @@ query_groups:
     - '"West Philippine Sea"'
     - '"Philippines" "United States" alliance'
     - '"Philippines" tariff'
+  showbiz:
+    - '"Filipino actress"'
+    - '"Filipino actor"'
+    - '"Filipino singer"'
+    - 'P-pop Filipino group'
+    - '"OPM" concert tour'
 
 # Tagalog / Taglish terms: matched in text, not used as standalone search queries
 # (too broad on their own).
@@ -76,7 +82,7 @@ filter_terms:
   - remittances
   - West Philippine Sea
 
-# Terms that make an item almost certainly irrelevant (sports scores, celebrity gossip with no community angle).
+# Terms that make an item almost certainly irrelevant (sports scores, episode recaps).
 # The scorer still decides; this only lowers priority.
 deprioritize:
   - PBA game
